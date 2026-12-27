@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Звезда над Снежногорском — новогодняя 3D-игра в масляной живописи</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Marck+Script&family=Tenor+Sans&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="vignette"></div>
+    <div id="grain"></div>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div id="quest-card">
+        <div id="quest-chapter">Глава I</div>
+        <div id="quest-title">Рассыпанные игрушки</div>
+        <div id="quest-objective">Поговорите с Дедом Морозом у ёлки</div>
+        <div id="quest-bar-wrap"><div id="quest-bar"></div></div>
+        <div id="quest-count"></div>
+      </div>
+
+      <div id="hud-buttons">
+        <button id="btn-sound" class="hud-btn" title="Звук (M)">🔔</button>
+        <button id="btn-help" class="hud-btn" title="Помощь (H)">?</button>
+      </div>
+
+      <div id="controls-hint">
+        <span><b>WASD</b> идти</span><span><b>мышь</b> камера</span><span><b>E</b> действие</span><span><b>Shift</b> бег</span><span><b>Пробел</b> прыжок</span>
+      </div>
+
+      <div id="interact-prompt" class="hidden"><kbd>E</kbd><span id="interact-label">Поговорить</span></div>
+      <div id="objective-marker"><div class="marker-diamond">✦</div><div id="marker-dist">12 м</div></div>
+
+      <div id="joystick"><div id="joystick-knob"></div></div>
+      <button id="btn-touch-interact">E</button>
+    </div>
+
+    <!-- Dialogue -->
+    <div id="dialogue" class="hidden">
+      <div id="dialogue-avatar">🎅</div>
+      <div id="dialogue-main">
+        <div id="dialogue-speaker">Дед Мороз</div>
+        <div id="dialogue-text"></div>
+        <div id="dialogue-next">E / клик ▸</div>
+      </div>
+    </div>
+
+    <!-- Chapter card & toast -->
+    <div id="chapter-card" class="hidden">
+      <div id="chapter-kicker">Глава</div>
+      <div id="chapter-title">I. Рассыпанные игрушки</div>
+      <div id="chapter-sub"></div>
+    </div>
+    <div id="toast" class="hidden"></div>
+
+    <!-- Start screen -->
+    <div id="start-screen">
+      <div class="start-shade"></div>
+      <div class="start-content">
+        <div class="start-kicker">✦ новогодняя сказка в трёхмерной масляной живописи ✦</div>
+        <h1>Звезда над<br />Снежногорском</h1>
+        <p class="start-story">
+          В самую волшебную ночь года главная Звезда города рассыпалась на осколки,
+          а ёлочные игрушки, наряд снеговика и песни карусели разлетелись по улицам.
+          Вы — <b>Мира</b>, юная художница с волшебной кистью. Соберите всё потерянное,
+          зажгите фонари маслом и теплом — и Новый год вернётся в город.
+        </p>
+        <button id="btn-start">Начать сказку ❄</button>
+        <div class="start-chapters">
+          <span>I · Игрушки</span><span>II · Снеговик Беляш</span><span>III · Фонари</span><span>IV · Ноты карусели</span><span>V · Звезда</span>
+        </div>
+        <div class="start-controls">
+          <span><b>WASD</b> — движение</span><span><b>мышь</b> — камера</span><span><b>E</b> — говорить и зажигать</span><span><b>Shift</b> — бег</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Help -->
+    <div id="help-modal" class="modal hidden">
+      <div class="modal-card">
+        <button class="modal-close" data-close>×</button>
+        <h2>Как играть</h2>
+        <p>Идите к <b>золотой метке ✦</b> — она покажет следующую цель. Подойдите ближе и нажмите <b>E</b> (или коснитесь кнопки E на телефоне).</p>
+        <ul>
+          <li><b>WASD / стрелки</b> — идти, <b>Shift</b> — бежать, <b>Пробел</b> — прыжок</li>
+          <li><b>Зажать мышь и вести</b> — камера, <b>колесо</b> — приближение</li>
+          <li><b>E</b> — разговор, подобрать, зажечь фонарь; E в диалоге — следующая реплика</li>
+          <li><b>M</b> — звук, <b>H</b> — эта справка</li>
+          <li>На телефоне: левый джойстик + кнопка E, камеру ведёт палец по экрану</li>
+        </ul>
+        <h3>Сюжет</h3>
+        <p>Дух метели Дядюшка Стужа рассёк новогоднюю Звезду. Помогите Деду Морозу, снеговику Беляшу и коту Мурзику — и в финале зажгите ёлку вместе со всем городом.</p>
+      </div>
+    </div>
+
+    <!-- Victory -->
+    <div id="victory" class="modal hidden">
+      <div class="modal-card victory-card">
+        <div class="victory-star">✦</div>
+        <h2>С Новым годом!</h2>
+        <p>Звезда загорелась над Снежногорском, ёлка вспыхнула огнями,<br />а Дядюшка Стужа впервые пришёл на праздник — как почётный гость.</p>
+        <div id="victory-stats"></div>
+        <div class="victory-buttons">
+          <button id="btn-continue">Продолжить гулять</button>
+          <button id="btn-restart">Играть сначала</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

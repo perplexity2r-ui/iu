@@ -1,0 +1,230 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --ink: #2b2118;
+  --gold: #e8b64c;
+  --gold-soft: #f5d78a;
+  --cream: #f7ecd2;
+  --night: #101c33;
+}
+
+html, body {
+  width: 100%; height: 100%; overflow: hidden; background: var(--night);
+  font-family: "Tenor Sans", "Cormorant Garamond", serif; color: var(--cream);
+  -webkit-user-select: none; user-select: none; touch-action: none;
+}
+
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+#scene:active { cursor: grabbing; }
+
+/* painted-canvas vignette + grain over the 3D view */
+#vignette {
+  position: fixed; inset: 0; pointer-events: none; z-index: 3;
+  background:
+    radial-gradient(ellipse at center, transparent 52%, rgba(8, 12, 28, .38) 100%),
+    linear-gradient(rgba(20, 26, 54, .14), transparent 22%, transparent 78%, rgba(10, 8, 20, .22));
+  mix-blend-mode: multiply;
+}
+#grain {
+  position: fixed; inset: -60px; pointer-events: none; z-index: 4; opacity: .07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+  animation: grain-shift .9s steps(3) infinite;
+}
+@keyframes grain-shift { 0%{transform:translate(0,0)} 33%{transform:translate(-18px,10px)} 66%{transform:translate(12px,-14px)} 100%{transform:translate(0,0)} }
+
+.hidden { display: none !important; }
+
+/* ---------- HUD ---------- */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+
+#quest-card {
+  position: absolute; top: 16px; left: 16px; max-width: 330px; min-width: 240px;
+  padding: 14px 18px 12px; color: var(--ink);
+  background:
+    linear-gradient(rgba(247, 236, 210, .92), rgba(240, 222, 182, .88));
+  border: 3px double #8a6a35; border-radius: 6px 14px 8px 16px;
+  box-shadow: 0 10px 28px rgba(0,0,0,.45), inset 0 0 24px rgba(160, 110, 40, .18);
+  transform: rotate(-.6deg);
+}
+#quest-chapter {
+  font-family: "Marck Script", cursive; font-size: 19px; color: #9a5b1e; line-height: 1;
+}
+#quest-title { font-family: "Cormorant Garamond", serif; font-weight: 700; font-size: 24px; line-height: 1.15; margin: 2px 0 4px; }
+#quest-objective { font-size: 14.5px; line-height: 1.35; color: #4a3823; }
+#quest-bar-wrap { height: 8px; margin-top: 10px; border-radius: 99px; background: rgba(90, 64, 28, .22); overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,.3); }
+#quest-bar { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #c77b2a, #e8b64c, #ffd977); transition: width .5s ease; }
+#quest-count { font-size: 12.5px; letter-spacing: .04em; color: #7a5a2c; margin-top: 5px; min-height: 15px; }
+
+#hud-buttons { position: absolute; top: 16px; right: 16px; display: flex; gap: 8px; pointer-events: auto; }
+.hud-btn {
+  width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(232,182,76,.75);
+  background: radial-gradient(circle at 35% 30%, #31497a, #16233f); color: var(--gold-soft);
+  font-family: "Cormorant Garamond", serif; font-size: 21px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0,0,0,.4);
+}
+.hud-btn:hover { filter: brightness(1.25); transform: scale(1.06); }
+
+#controls-hint {
+  position: absolute; left: 16px; bottom: 14px; display: flex; gap: 14px; flex-wrap: wrap;
+  font-size: 13px; color: rgba(247,236,210,.85); text-shadow: 0 1px 6px #000;
+}
+#controls-hint b { color: var(--gold-soft); font-weight: 600; }
+
+#interact-prompt {
+  position: absolute; left: 50%; bottom: 15%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; padding: 10px 20px 10px 12px;
+  background: linear-gradient(rgba(247,236,210,.95), rgba(238,220,178,.92)); color: var(--ink);
+  border: 2px solid #8a6a35; border-radius: 99px; font-size: 16px; font-weight: 600;
+  box-shadow: 0 10px 26px rgba(0,0,0,.5); animation: prompt-bob 1.4s ease-in-out infinite;
+}
+@keyframes prompt-bob { 0%,100%{ transform: translateX(-50%) translateY(0);} 50%{ transform: translateX(-50%) translateY(-5px);} }
+#interact-prompt kbd {
+  background: #2b2118; color: var(--gold-soft); border-radius: 8px; padding: 4px 11px;
+  font-family: inherit; font-size: 16px; box-shadow: 0 3px 0 #000;
+}
+
+#objective-marker {
+  position: absolute; left: 50%; top: 40%; transform: translate(-50%,-100%);
+  text-align: center; pointer-events: none; transition: opacity .3s;
+}
+.marker-diamond {
+  font-size: 30px; color: var(--gold); text-shadow: 0 0 14px rgba(255,190,60,.95), 0 2px 6px rgba(0,0,0,.6);
+  animation: marker-spin 2.6s linear infinite;
+}
+@keyframes marker-spin { 0%{transform: rotate(0deg) scale(1);} 50%{transform: rotate(180deg) scale(1.22);} 100%{transform: rotate(360deg) scale(1);} }
+#marker-dist { font-size: 12px; color: var(--gold-soft); text-shadow: 0 1px 5px #000; letter-spacing: .06em; }
+
+/* touch controls — only on coarse pointers */
+#joystick, #btn-touch-interact { display: none; }
+@media (pointer: coarse) {
+  #controls-hint { display: none; }
+  #joystick {
+    display: block; position: absolute; left: 22px; bottom: 26px; width: 118px; height: 118px;
+    border-radius: 50%; pointer-events: auto; touch-action: none;
+    border: 2px solid rgba(245,215,138,.55); background: radial-gradient(circle, rgba(20,30,58,.35), rgba(20,30,58,.6));
+  }
+  #joystick-knob {
+    position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%;
+    transform: translate(-50%,-50%); background: radial-gradient(circle at 35% 30%, #f5d78a, #b9812e);
+    box-shadow: 0 4px 14px rgba(0,0,0,.5);
+  }
+  #btn-touch-interact {
+    display: grid; place-items: center; position: absolute; right: 26px; bottom: 44px;
+    width: 74px; height: 74px; border-radius: 50%; pointer-events: auto; touch-action: none;
+    border: 2px solid rgba(245,215,138,.8); background: radial-gradient(circle at 35% 30%, #31497a, #16233f);
+    color: var(--gold-soft); font-size: 28px; font-weight: 700; font-family: inherit;
+    box-shadow: 0 8px 20px rgba(0,0,0,.5);
+  }
+  #interact-prompt kbd { display: none; }
+  #quest-card { max-width: 250px; min-width: 200px; padding: 10px 14px; }
+  #quest-title { font-size: 20px; }
+}
+
+/* ---------- Dialogue ---------- */
+#dialogue {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 20;
+  width: min(760px, calc(100vw - 28px)); display: flex; gap: 14px; align-items: flex-start;
+  padding: 16px 20px 14px; color: var(--ink);
+  background: linear-gradient(rgba(250,240,216,.97), rgba(241,224,184,.95));
+  border: 3px double #8a6a35; border-radius: 10px 20px 12px 22px;
+  box-shadow: 0 18px 44px rgba(0,0,0,.55), inset 0 0 30px rgba(160,110,40,.15);
+}
+#dialogue-avatar {
+  flex: 0 0 auto; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 34px; background: radial-gradient(circle at 35% 30%, #fdf3d8, #e8cf9a);
+  border: 2px solid #8a6a35; box-shadow: inset 0 -6px 12px rgba(120,80,20,.25);
+}
+#dialogue-main { flex: 1; min-width: 0; }
+#dialogue-speaker { font-family: "Marck Script", cursive; font-size: 23px; color: #9a5b1e; line-height: 1.1; }
+#dialogue-text { font-family: "Cormorant Garamond", serif; font-size: 20.5px; font-weight: 600; line-height: 1.35; min-height: 54px; margin-top: 3px; }
+#dialogue-next { text-align: right; font-size: 13px; color: #8a6a35; letter-spacing: .05em; animation: prompt-bob2 1.2s ease-in-out infinite; }
+@keyframes prompt-bob2 { 0%,100%{opacity:.45} 50%{opacity:1} }
+
+/* ---------- Chapter card & toast ---------- */
+#chapter-card {
+  position: fixed; inset: 0; z-index: 15; display: grid; place-content: center; justify-items: center;
+  pointer-events: none; text-align: center; opacity: 0; transition: opacity .7s ease;
+  background: radial-gradient(ellipse at center, rgba(10,16,34,.18), rgba(10,16,34,.55));
+}
+#chapter-card.show { opacity: 1; }
+#chapter-kicker { font-family: "Marck Script", cursive; font-size: clamp(22px, 4vw, 34px); color: var(--gold-soft); text-shadow: 0 2px 12px #000; }
+#chapter-title { font-family: "Cormorant Garamond", serif; font-weight: 700; font-size: clamp(34px, 7vw, 68px); color: var(--cream); text-shadow: 0 3px 22px #000, 0 0 40px rgba(232,182,76,.35); line-height: 1.05; padding: 0 16px; }
+#chapter-sub { font-size: clamp(14px, 2.4vw, 19px); color: rgba(247,236,210,.9); text-shadow: 0 2px 10px #000; margin-top: 8px; padding: 0 20px; }
+
+#toast {
+  position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 16;
+  padding: 11px 24px; border-radius: 99px; max-width: calc(100vw - 40px); text-align: center;
+  background: linear-gradient(rgba(247,236,210,.96), rgba(238,220,178,.93)); color: var(--ink);
+  border: 2px solid #8a6a35; font-weight: 600; font-size: 15.5px; box-shadow: 0 12px 28px rgba(0,0,0,.5);
+  opacity: 0; transition: opacity .4s ease, transform .4s ease;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(4px); }
+
+/* ---------- Start screen ---------- */
+#start-screen { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: #0d1730; }
+#start-screen::before {
+  content: ""; position: absolute; inset: 0;
+  background: url("/menu-oil.jpg") center 38% / cover no-repeat;
+  animation: start-zoom 26s ease-in-out infinite alternate;
+}
+@keyframes start-zoom { from { transform: scale(1.0);} to { transform: scale(1.09);} }
+.start-shade {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(to top, rgba(7,11,26,.88) 0%, rgba(7,11,26,.35) 42%, rgba(7,11,26,.12) 62%, rgba(7,11,26,.35) 100%),
+    radial-gradient(ellipse at center, transparent 45%, rgba(7,11,26,.5));
+}
+.start-content {
+  position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-end; text-align: center; padding: 24px 20px 34px;
+}
+.start-kicker { font-family: "Marck Script", cursive; font-size: clamp(18px, 3vw, 27px); color: var(--gold-soft); text-shadow: 0 2px 12px #000; }
+.start-content h1 {
+  font-family: "Cormorant Garamond", serif; font-weight: 700; line-height: .98;
+  font-size: clamp(42px, 9vw, 92px); color: var(--cream);
+  text-shadow: 0 4px 26px rgba(0,0,0,.75), 0 0 60px rgba(232,182,76,.3); margin: 8px 0 12px;
+}
+.start-story { max-width: 680px; font-family: "Cormorant Garamond", serif; font-size: clamp(16.5px, 2.4vw, 21px); font-weight: 600; line-height: 1.4; color: rgba(255,248,228,.95); text-shadow: 0 2px 10px #000; }
+.start-story b { color: var(--gold-soft); }
+#btn-start {
+  margin-top: 22px; padding: 15px 46px; cursor: pointer; color: #2b2118;
+  font-family: "Cormorant Garamond", serif; font-size: 24px; font-weight: 700; letter-spacing: .02em;
+  background: linear-gradient(180deg, #f7dc9a, #e0aa44 55%, #c98f2e);
+  border: 2px solid #7a5514; border-radius: 99px;
+  box-shadow: 0 12px 30px rgba(0,0,0,.55), 0 0 34px rgba(232,182,76,.35), inset 0 1px 0 #fff8;
+  transition: transform .18s ease, filter .18s ease;
+}
+#btn-start:hover { transform: translateY(-2px) scale(1.03); filter: brightness(1.08); }
+.start-chapters { display: flex; gap: 8px 18px; flex-wrap: wrap; justify-content: center; margin-top: 18px; font-size: 13.5px; letter-spacing: .05em; color: rgba(245,215,138,.9); text-shadow: 0 1px 8px #000; }
+.start-controls { display: flex; gap: 8px 18px; flex-wrap: wrap; justify-content: center; margin-top: 7px; font-size: 13px; color: rgba(247,236,210,.75); text-shadow: 0 1px 8px #000; }
+.start-controls b { color: #fff; }
+
+/* ---------- Modals ---------- */
+.modal { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(6,10,22,.66); backdrop-filter: blur(3px); padding: 18px; }
+.modal-card {
+  position: relative; width: min(540px, 100%); max-height: calc(100vh - 40px); overflow-y: auto;
+  color: var(--ink); padding: 28px 30px 24px;
+  background: linear-gradient(rgba(250,240,216,.98), rgba(242,226,188,.97));
+  border: 4px double #8a6a35; border-radius: 12px 24px 14px 26px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.6);
+}
+.modal-card h2 { font-family: "Cormorant Garamond", serif; font-size: 34px; margin-bottom: 10px; }
+.modal-card h3 { font-family: "Cormorant Garamond", serif; font-size: 23px; margin: 16px 0 6px; color: #9a5b1e; }
+.modal-card p { font-size: 16px; line-height: 1.5; margin-bottom: 8px; }
+.modal-card ul { margin: 8px 0 4px 20px; font-size: 15.5px; line-height: 1.65; }
+.modal-close {
+  position: absolute; top: 10px; right: 14px; width: 38px; height: 38px; border-radius: 50%;
+  border: 2px solid #8a6a35; background: #f7ecd2; color: #6b4a1c; font-size: 22px; cursor: pointer; line-height: 1;
+}
+.victory-card { text-align: center; }
+.victory-star { font-size: 56px; color: #d99a26; text-shadow: 0 0 26px rgba(255,190,60,.8); animation: marker-spin 5s linear infinite; }
+.victory-card p { font-family: "Cormorant Garamond", serif; font-size: 19px; font-weight: 600; }
+#victory-stats { font-size: 14.5px; color: #7a5a2c; margin: 10px 0 4px; }
+.victory-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+.victory-buttons button {
+  padding: 12px 26px; cursor: pointer; border-radius: 99px; font-family: inherit; font-size: 16px; font-weight: 700;
+  border: 2px solid #7a5514; color: #2b2118; background: linear-gradient(180deg, #f7dc9a, #dfa944);
+  box-shadow: 0 8px 20px rgba(0,0,0,.3);
+}
+.victory-buttons button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.victory-buttons #btn-continue { background: linear-gradient(180deg, #fdf6df, #ecd9a8); }
